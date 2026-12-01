@@ -1,6 +1,9 @@
 package es.upm.api.adapter.in.resources;
 
 import es.upm.api.adapter.in.resources.dtos.AcceptanceEngagementCreationDto;
+import es.upm.api.adapter.in.resources.dtos.EngagementBudgetViewDto;
+import es.upm.api.adapter.in.resources.dtos.EngagementAccessLinkCreationDto;
+import es.upm.api.adapter.in.resources.dtos.AccessLinkResponseDto;
 import es.upm.api.adapter.in.resources.dtos.ReadStatusDto;
 import es.upm.api.domain.model.AcceptanceEngagement;
 import es.upm.api.domain.model.EngagementLetter;
@@ -27,9 +30,10 @@ import java.util.UUID;
 public class EngagementLetterResource {
     public static final String ENGAGEMENT_LETTER = "/engagement-letters";
     public static final String ID_ID = "/{id}";
-    public static final String READ_ENGAGEMENT_LETTER = "/read-engagement-letter";
+    public static final String READ_ENGAGEMENT_LETTER = "/" + EngagementLetterService.READ_ENGAGEMENT_LETTER_SCOPE;
+    public static final String ACCESS_LINKS = "/access-links";
     public static final String PENDING_SIGNERS = "/pending-signers";
-    public static final String SIGN_ENGAGEMENT_LETTER = "/sign-engagement-letter";
+    public static final String SIGN_ENGAGEMENT_LETTER = "/" + EngagementLetterService.SIGN_ENGAGEMENT_LETTER_SCOPE;
     public static final String URL_ID_TOKEN_ID = "/{urlId}/{token}";
     public static final String VIEW = "/view";
     public static final String CLOSE = "/close";
@@ -83,6 +87,12 @@ public class EngagementLetterResource {
         return this.engagementLetterService.find(criteria).toList();
     }
 
+    @PostMapping(ID_ID + ACCESS_LINKS)
+    public AccessLinkResponseDto createAccessLink(@PathVariable UUID id,
+                                                           @RequestBody EngagementAccessLinkCreationDto creation) {
+        return new AccessLinkResponseDto(this.engagementLetterService.createAccessLink(id, creation.signerId()));
+    }
+
     @GetMapping(ID_ID + PENDING_SIGNERS)
     public List<UserSnapshot> findPendingSigners(@PathVariable UUID id) {
         return this.engagementLetterService.findPendingSigners(id).toList();
@@ -93,6 +103,14 @@ public class EngagementLetterResource {
     public byte[] readPdfWithToken(@PathVariable String urlId, @PathVariable String token) {
         return this.engagementLetterService.readPdfWithToken(READ_ENGAGEMENT_LETTER.substring(1), urlId, token);
     }
+
+    @PreAuthorize(Security.ALL)
+    @GetMapping(value = READ_ENGAGEMENT_LETTER + URL_ID_TOKEN_ID, produces = MediaType.APPLICATION_JSON_VALUE)
+    public EngagementBudgetViewDto readBudgetWithToken(@PathVariable String urlId, @PathVariable String token) {
+        return EngagementBudgetViewDto.from(
+                this.engagementLetterService.readBudgetWithToken(READ_ENGAGEMENT_LETTER.substring(1), urlId, token));
+    }
+
 
     @PreAuthorize(Security.ALL)
     @GetMapping(value = SIGN_ENGAGEMENT_LETTER + URL_ID_TOKEN_ID, produces = MediaType.APPLICATION_PDF_VALUE)

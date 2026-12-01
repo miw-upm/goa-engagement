@@ -1,5 +1,7 @@
 package es.upm.api.adapter.in.resources;
 
+import es.upm.api.adapter.in.resources.dtos.AccessLinkResponseDto;
+import es.upm.api.adapter.in.resources.dtos.AdministrativeAuthorizationAccessLinkCreationDto;
 import es.upm.api.adapter.in.resources.dtos.AdministrativeAuthorizationSignatureCreationDto;
 import es.upm.api.domain.model.AdministrativeAuthorization;
 import es.upm.api.domain.model.criteria.AdministrativeAuthorizationFindCriteria;
@@ -23,7 +25,9 @@ public class AdministrativeAuthorizationResource {
     public static final String ADMINISTRATIVE_AUTHORIZATION = "/administrative-authorizations";
     public static final String ID_ID = "/{id}";
     public static final String PENDING_SIGNERS = "/pending-signers";
-    public static final String SIGN_ADMINISTRATIVE_AUTHORIZATION = "/sign-administrative-authorization";
+    public static final String ACCESS_LINKS = "/access-links";
+    public static final String SIGN_ADMINISTRATIVE_AUTHORIZATION =
+            "/" + AdministrativeAuthorizationService.SIGN_ADMINISTRATIVE_AUTHORIZATION_SCOPE;
     public static final String URL_ID_TOKEN_ID = "/{urlId}/{token}";
     public static final String VIEW = "/view";
 
@@ -60,6 +64,12 @@ public class AdministrativeAuthorizationResource {
     public List<AdministrativeAuthorization> find(@ModelAttribute AdministrativeAuthorizationFindCriteria criteria) {
         return this.administrativeAuthorizationService.find(criteria)
                 .toList();
+    }
+
+    @PostMapping(ID_ID + ACCESS_LINKS)
+    public AccessLinkResponseDto createAccessLink(
+            @PathVariable UUID id, @Valid @RequestBody AdministrativeAuthorizationAccessLinkCreationDto creation) {
+        return new AccessLinkResponseDto(this.administrativeAuthorizationService.createAccessLink(id, creation.signerId()));
     }
 
     @GetMapping(ID_ID + PENDING_SIGNERS)
