@@ -31,6 +31,7 @@ import java.util.stream.Stream;
 @Service
 @RequiredArgsConstructor
 public class AdministrativeAuthorizationService {
+    public static final String SIGN_ADMINISTRATIVE_AUTHORIZATION_SCOPE = "sign-administrative-authorization";
     private static final String SIGNATURE_PREFIX = "data:image/png;base64,";
     private final AdministrativeAuthorizationGateway administrativeAuthorizationGateway;
     private final AccessLinkGateway accessLinkGateway;
@@ -91,12 +92,20 @@ public class AdministrativeAuthorizationService {
                 });
     }
 
+    public AccessLinkSnapshot createAccessLink(UUID id, UUID signerId) {
+        UserSnapshot signer = this.findPendingSigners(id)
+                .filter(user -> signerId.equals(user.getId()))
+                .findFirst()
+                .orElseThrow(() -> new ClientBusinessException("El firmante seleccionado no está pendiente de firma"));
+        return this.accessLinkGateway.create(SIGN_ADMINISTRATIVE_AUTHORIZATION_SCOPE, signer.getMobile(), id, null);
+    }
+
     public Stream<UserSnapshot> findPendingSigners(UUID id) {
-        AdministrativeAuthorization administrativeAuthorization = this.read(id);
-        if (administrativeAuthorization.findPendingSigners().isEmpty()) {
+        List<UserSnapshot> pendingSigners = this.read(id).findPendingSigners();
+        if (pendingSigners.isEmpty()) {
             throw new ClientBusinessException("Todos los clientes autorizantes ya han firmado");
         }
-        return administrativeAuthorization.findPendingSigners().stream();
+        return pendingSigners.stream();
     }
 
     public AdministrativeAuthorization readAuthorizationPurposeWithToken(String scope, String urlId, String token) {

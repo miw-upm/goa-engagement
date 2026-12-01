@@ -3,7 +3,7 @@ package es.upm.api.adapter.in.resources;
 import es.upm.api.adapter.in.resources.dtos.AcceptanceEngagementCreationDto;
 import es.upm.api.adapter.in.resources.dtos.EngagementBudgetViewDto;
 import es.upm.api.adapter.in.resources.dtos.EngagementAccessLinkCreationDto;
-import es.upm.api.adapter.in.resources.dtos.EngagementAccessLinkResponseDto;
+import es.upm.api.adapter.in.resources.dtos.AccessLinkResponseDto;
 import es.upm.api.adapter.in.resources.dtos.ReadStatusDto;
 import es.upm.api.domain.model.AcceptanceEngagement;
 import es.upm.api.domain.model.EngagementLetter;
@@ -88,9 +88,9 @@ public class EngagementLetterResource {
     }
 
     @PostMapping(ID_ID + ACCESS_LINKS)
-    public EngagementAccessLinkResponseDto createAccessLink(@PathVariable UUID id,
+    public AccessLinkResponseDto createAccessLink(@PathVariable UUID id,
                                                            @RequestBody EngagementAccessLinkCreationDto creation) {
-        return new EngagementAccessLinkResponseDto(this.engagementLetterService.createAccessLink(id, creation.signerId()));
+        return new AccessLinkResponseDto(this.engagementLetterService.createAccessLink(id, creation.signerId()));
     }
 
     @GetMapping(ID_ID + PENDING_SIGNERS)
