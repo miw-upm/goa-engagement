@@ -1,6 +1,7 @@
 package es.upm.api.adapter.in.resources;
 
 import es.upm.api.adapter.in.resources.dtos.AcceptanceEngagementCreationDto;
+import es.upm.api.adapter.in.resources.dtos.EngagementBudgetViewDto;
 import es.upm.api.adapter.in.resources.dtos.ReadStatusDto;
 import es.upm.api.domain.model.AcceptanceEngagement;
 import es.upm.api.domain.model.EngagementLetter;
@@ -93,6 +94,14 @@ public class EngagementLetterResource {
     public byte[] readPdfWithToken(@PathVariable String urlId, @PathVariable String token) {
         return this.engagementLetterService.readPdfWithToken(READ_ENGAGEMENT_LETTER.substring(1), urlId, token);
     }
+
+    @PreAuthorize(Security.ALL)
+    @GetMapping(value = READ_ENGAGEMENT_LETTER + URL_ID_TOKEN_ID, produces = MediaType.APPLICATION_JSON_VALUE)
+    public EngagementBudgetViewDto readBudgetWithToken(@PathVariable String urlId, @PathVariable String token) {
+        return EngagementBudgetViewDto.from(
+                this.engagementLetterService.readBudgetWithToken(READ_ENGAGEMENT_LETTER.substring(1), urlId, token));
+    }
+
 
     @PreAuthorize(Security.ALL)
     @GetMapping(value = SIGN_ENGAGEMENT_LETTER + URL_ID_TOKEN_ID, produces = MediaType.APPLICATION_PDF_VALUE)

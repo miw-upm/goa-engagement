@@ -197,6 +197,16 @@ public class EngagementLetterService {
         }
     }
 
+    public EngagementLetter readBudgetWithToken(String scope, String urlId, String token) {
+        AccessLinkSnapshot accessLink = this.accessLinkGateway.consume(scope, urlId, token);
+        EngagementLetter letter = this.read(accessLink.getDocumentId());
+        if (!Boolean.TRUE.equals(letter.getBudgetOnly())) {
+            throw new ClientBusinessException("El enlace no corresponde a un presupuesto");
+        }
+        return letter;
+    }
+
+
     public byte[] readPdfWithToken(String scope, String urlId, String token) {
         AccessLinkSnapshot accessLink = this.accessLinkGateway.consume(scope, urlId, token);
         UserSnapshot user = this.userFinder.readByUrlIdWithToken(scope, urlId, token);
