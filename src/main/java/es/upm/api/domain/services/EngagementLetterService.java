@@ -30,6 +30,10 @@ import java.util.stream.Stream;
 @RequiredArgsConstructor
 @Log4j2
 public class EngagementLetterService {
+    public static final String READ_ENGAGEMENT_LETTER_SCOPE = "read-engagement-letter";
+    public static final String SIGN_ENGAGEMENT_LETTER_SCOPE = "sign-engagement-letter";
+    private static final int BUDGET_LINK_DURATION_DAYS = 100;
+
     private final EngagementLetterGateway engagementLetterGateway;
     private final AccessLinkGateway accessLinkGateway;
     private final UserFinder userFinder;
@@ -98,8 +102,28 @@ public class EngagementLetterService {
                 });
     }
 
-    public Stream<UserSnapshot> findPendingSigners(UUID id) {
+    public AccessLinkSnapshot createAccessLink(UUID id, UUID signerId) {
         EngagementLetter letter = this.read(id);
+        if (Boolean.TRUE.equals(letter.getBudgetOnly())) {
+            return this.accessLinkGateway.create(READ_ENGAGEMENT_LETTER_SCOPE, letter.getOwner().getMobile(), id,
+                    LocalDateTime.now().plusDays(BUDGET_LINK_DURATION_DAYS));
+        }
+
+        if (signerId == null) {
+            throw new ClientBusinessException("Seleccione un firmante");
+        }
+        UserSnapshot signer = this.findPendingSigners(letter)
+                .filter(user -> signerId.equals(user.getId()))
+                .findFirst()
+                .orElseThrow(() -> new ClientBusinessException("El firmante seleccionado no está pendiente de firma"));
+        return this.accessLinkGateway.create(SIGN_ENGAGEMENT_LETTER_SCOPE, signer.getMobile(), id, null);
+    }
+
+    public Stream<UserSnapshot> findPendingSigners(UUID id) {
+        return this.findPendingSigners(this.read(id));
+    }
+
+    private Stream<UserSnapshot> findPendingSigners(EngagementLetter letter) {
         if (Boolean.TRUE.equals(letter.getBudgetOnly())) {
             throw new ClientBusinessException("Un presupuesto no puede ser firmado");
         }
