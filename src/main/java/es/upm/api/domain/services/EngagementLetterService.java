@@ -4,7 +4,7 @@ import es.upm.api.domain.model.*;
 import es.upm.api.domain.model.criteria.EngagementLetterFindCriteria;
 import es.upm.api.domain.model.external.AccessLinkSnapshot;
 import es.upm.api.domain.model.external.UserSnapshot;
-import es.upm.api.domain.ports.out.email.EmailWriter;
+import es.upm.api.domain.ports.out.support.EmailWriter;
 import es.upm.api.domain.ports.out.legal.EngagementLetterGateway;
 import es.upm.api.domain.ports.out.user.AccessLinkGateway;
 import es.upm.api.domain.ports.out.user.UserFinder;

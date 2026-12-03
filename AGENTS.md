@@ -119,7 +119,7 @@ Regla de adaptadores:
 - DEBE implementar los puertos de `domain.ports.out`.
 - DEBE traducir errores de acceso en excepciones de dominio (`NotFoundException`, `ConflictException`, etc.).
 
-## Integraciones externas (`adapter.out.user.feign`, `adapter.out.email.feign`)
+## Integraciones externas (`adapter.out.user.feign`, `adapter.out.support.feign`)
 
 - DEBE aislar llamadas a otros microservicios en clientes/adaptadores Feign.
 - DEBE mantener contratos remotos fuera de servicios de dominio.

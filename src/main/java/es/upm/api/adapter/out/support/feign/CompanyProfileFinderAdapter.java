@@ -1,0 +1,25 @@
+package es.upm.api.adapter.out.support.feign;
+
+import es.upm.api.domain.model.external.CompanyProfileSnapshot;
+import es.upm.api.domain.ports.out.support.CompanyProfileFinder;
+import es.upm.miw.exception.BadGatewayException;
+import feign.FeignException;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestClientException;
+
+@Component
+@RequiredArgsConstructor
+public class CompanyProfileFinderAdapter implements CompanyProfileFinder {
+    private final GoaSupportClient goaSupportClient;
+
+    @Override
+    public CompanyProfileSnapshot read() {
+        try {
+            return this.goaSupportClient.readCompanyProfile();
+        } catch (FeignException | RestClientException exception) {
+            throw new BadGatewayException("No se pudo leer el perfil de goa-support", exception);
+        }
+    }
+}
+
