@@ -3,19 +3,21 @@ package es.upm.api.domain.services;
 import es.upm.api.domain.model.*;
 import es.upm.api.domain.model.criteria.EngagementLetterFindCriteria;
 import es.upm.api.domain.model.external.AccessLinkSnapshot;
+import es.upm.api.domain.model.external.CompanyProfileFullSnapshot;
+import es.upm.api.domain.model.external.CompanyProfileSnapshot;
 import es.upm.api.domain.model.external.UserSnapshot;
-import es.upm.api.domain.ports.out.email.EmailWriter;
+import es.upm.api.domain.ports.out.support.EmailWriter;
 import es.upm.api.domain.ports.out.legal.EngagementLetterGateway;
 import es.upm.api.domain.ports.out.user.AccessLinkGateway;
 import es.upm.api.domain.ports.out.user.UserFinder;
 import es.upm.miw.exception.BadGatewayException;
 import es.upm.miw.exception.ClientBusinessException;
+import es.upm.miw.exception.InfrastructureException;
 import es.upm.miw.pdf.PdfBuilder;
 import es.upm.miw.pdf.TextDictionary;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
 import org.openpdf.text.Element;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
@@ -41,10 +43,8 @@ public class EngagementLetterService {
     private final EmailWriter emailWriter;
     private final SignedEngagementLetterEmailTemplateService signedEngagementLetterEmailTemplateService;
     private final PasswordEncoder passwordEncoder;
-    @Value("${app.administration.name}")
-    private String name;
-    @Value("${app.administration.email}")
-    private String email;
+    private final CompanyProfileService companyProfileService;
+    private final CompanyPdfBuilderFactory companyPdfBuilderFactory;
 
     public EngagementLetter create(EngagementLetter engagementLetter) {
         engagementLetter.setId(UUID.randomUUID());
@@ -140,7 +140,12 @@ public class EngagementLetterService {
         EngagementLetter letter = this.read(engagementLetterId);
         TextDictionary dict = new TextDictionary("templates/engagement-letter-texts.yml");
         boolean isBudgetOnly = Boolean.TRUE.equals(letter.getBudgetOnly());
-        PdfBuilder pdf = new PdfBuilder()
+        CompanyProfileSnapshot company = this.companyProfileService.read();
+        if (company == null || !StringUtils.hasText(company.legalName())) {
+            throw new InfrastructureException("El perfil de empresa no está disponible");
+        }
+        String signature = dict.getText("firma", Map.of("nombreLegal", company.legalName()));
+        PdfBuilder pdf = this.companyPdfBuilderFactory.create(company)
                 .header()
                 .space(2)
                 .title(dict.getTitle(isBudgetOnly ? "presupuesto" : "hoja"))
@@ -150,16 +155,22 @@ public class EngagementLetterService {
         if (isBudgetOnly) {
             pdf.paragraphBold(dict.getText("responsable", Map.of("solicitante", letter.getOwner().getFirstName())));
         } else {
-            pdf.paragraph(dict.getText("intervinientes", Map.of("clientes", letter.buildClientsFullNameIdentity())));
+            pdf.paragraph(dict.getText("intervinientes", Map.of(
+                    "clientes", letter.buildClientsFullNameIdentity(),
+                    "nombreLegal", company.legalName(),
+                    "nif", company.taxId(),
+                    "colegiacion", company.barRegistration(),
+                    "direccion", company.streetAddress() + ", " + company.city()
+            )));
         }
         this.buildServicesSection(pdf, dict, letter);
         if (letter.getLegalClause() != null) {
             pdf.space().paragraph(letter.getLegalClause()).space();
         }
         if (isBudgetOnly) {
-            this.buildBudgetFooter(pdf, dict);
+            this.buildBudgetFooter(pdf, dict, signature);
         } else {
-            this.buildEngagementLetterFooter(pdf, dict, letter);
+            this.buildEngagementLetterFooter(pdf, dict, letter, company, signature);
         }
         return pdf.footer().build();
     }
@@ -175,20 +186,29 @@ public class EngagementLetterService {
         }
     }
 
-    private void buildBudgetFooter(PdfBuilder pdf, TextDictionary dict) {
+    private void buildBudgetFooter(PdfBuilder pdf, TextDictionary dict, String signature) {
         pdf.space()
                 .paragraphBold(dict.getTitle("aviso_presupuesto"))
                 .paragraph(dict.getText("aviso_presupuesto"))
-                .signatureLine(dict.getText("firma_nuria"));
+                .signatureLine(signature);
     }
 
-    private void buildEngagementLetterFooter(PdfBuilder pdf, TextDictionary dict, EngagementLetter letter) {
+    private void buildEngagementLetterFooter(PdfBuilder pdf, TextDictionary dict, EngagementLetter letter,
+                                             CompanyProfileSnapshot company, String signature) {
+        CompanyProfileFullSnapshot fullProfile = this.companyProfileService.readFull();
+        CompanyProfileFullSnapshot.BankAccount bank = fullProfile == null ? null : fullProfile.bankAccount();
+        if (bank == null || !StringUtils.hasText(bank.iban()) || !StringUtils.hasText(bank.bankName())
+                || !StringUtils.hasText(bank.accountHolder())) {
+            throw new InfrastructureException("Los datos bancarios del despacho no están disponibles");
+        }
+
         pdf.space()
                 .paragraphBold(dict.getText("ejecucion_trabajos")).space()
                 .section(dict.getTitle("pagos"))
                 .list(letter.getPaymentMethods().stream().map(PaymentMethod::toString).toList())
                 .section(dict.getTitle("bancos"))
-                .list(dict.getList("banco"))
+                .list(List.of("Cuenta: " + bank.iban(), "Entidad: " + bank.bankName(),
+                        "Titular: " + bank.accountHolder()))
                 .section(dict.getTitle("combinacion_vias"))
                 .paragraph(dict.getText("combinacion_vias"))
                 .section(dict.getTitle("condiciones_generales"))
@@ -202,7 +222,10 @@ public class EngagementLetterService {
                 .section(dict.getTitle("comunicaciones"))
                 .paragraph(dict.getText("comunicaciones"))
                 .section(dict.getTitle("proteccion_datos"))
-                .paragraph(dict.getText("proteccion_datos"))
+                .paragraph(dict.getText("proteccion_datos", Map.of(
+                        "nombreLegal", company.legalName(), "nif", company.taxId(),
+                        "correoPrivacidad", company.privacyEmail(), "urlPrivacidad", company.privacyPolicyUrl()
+                )))
                 .section(dict.getTitle("jurisdiccion"))
                 .paragraph(dict.getText("jurisdiccion")).space(3)
                 .paragraphBold(dict.getTitle("aviso_importante"))
@@ -215,9 +238,9 @@ public class EngagementLetterService {
                                     acceptance.suffix()
                             )
                     )).toList();
-            pdf.multiSignatureWithSignatures(leftSignatures, dict.getText("firma_nuria"));
+            pdf.multiSignatureWithSignatures(leftSignatures, signature);
         } else {
-            pdf.multiSignature(letter.buildClientsName(), dict.getText("firma_nuria"));
+            pdf.multiSignature(letter.buildClientsName(), signature);
         }
     }
 
@@ -292,7 +315,13 @@ public class EngagementLetterService {
 
     private List<UserSnapshot> collectRecipients(EngagementLetter letter) {
         List<UserSnapshot> recipients = new ArrayList<>();
-        recipients.add(UserSnapshot.builder().firstName(this.name).email(this.email).build());
+        CompanyProfileFullSnapshot fullProfile = this.companyProfileService.readFull();
+        if (fullProfile == null || !StringUtils.hasText(fullProfile.administrationName())
+                || !StringUtils.hasText(fullProfile.administrationEmail())) {
+            throw new InfrastructureException("El destinatario de Administración no está disponible");
+        }
+        recipients.add(UserSnapshot.builder().firstName(fullProfile.administrationName())
+                .email(fullProfile.administrationEmail()).build());
         recipients.add(this.userFinder.readById(letter.getOwner().getId()));
         if (letter.getAttachments() != null) {
             letter.getAttachments().forEach(user ->

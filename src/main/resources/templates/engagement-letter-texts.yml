@@ -1,13 +1,12 @@
-﻿presupuesto:
+presupuesto:
   title: "PRESUPUESTO DE HONORARIOS"
 hoja:
   title: "HOJA DE ENCARGO PROFESIONAL"
 intervinientes:
   text: >-
-    {{clientes}}, en su nombre y derecho, encarga profesionalmente a la abogada Nuria Ocaña Pérez con
-    número de N.I.F. n.º 46.882.956-D y número de colegiada 135.280 del ICAM con despacho profesional
-    sito en el Paseo de la Castellana, 93 – 2ª planta de Madrid la realización de los siguientes
-    trabajos profesionales.
+    {{clientes}}, en su nombre y derecho, encarga profesionalmente a la abogada {{nombreLegal}} con
+    número de N.I.F. n.º {{nif}} y número de colegiada {{colegiacion}} con despacho profesional
+    sito en {{direccion}} la realización de los siguientes trabajos profesionales.
 responsable:
   text: "Por solicitud de {{solicitante}}, se realiza el siguiente presupuesto:"
 servicios:
@@ -76,12 +75,12 @@ comunicaciones:
 proteccion_datos:
   title: "Protección de Datos"
   text: >-
-    Los datos personales facilitados serán tratados por Nuria Ocaña Pérez, con NIF 46.882.956-D, con la
+    Los datos personales facilitados serán tratados por {{nombreLegal}}, con NIF {{nif}}, con la
     finalidad de gestionar el presente encargo profesional. La base jurídica del tratamiento es la ejecución
     del contrato. Los datos se conservarán durante la relación contractual y posteriormente durante los
     plazos legales aplicables. No se cederán datos a terceros salvo obligación legal o para la ejecución del
     encargo. Puede ejercer sus derechos de acceso, rectificación, supresión, oposición, limitación y
-    portabilidad en derecho@ocanabogados.es. Más información en nuestra Política de Privacidad.
+    portabilidad en {{correoPrivacidad}}. Más información en nuestra Política de Privacidad: {{urlPrivacidad}}.
 jurisdiccion:
   title: "Jurisdicción"
   text: >-
@@ -102,13 +101,8 @@ aviso_hoja:
     En virtud de lo expuesto y en prueba de conformidad, se firma el presente encargo, en las fechas indicadas.
 aviso_importante:
   title: "AVISO IMPORTANTE"
-firma_nuria:
-  text: "Dña. Nuria Ocaña Pérez"
-banco:
-  list:
-    - "Cuenta: ES09 1465 0100 96 1707148504"
-    - "Entidad: ING"
-    - "Titular: Nuria Ocaña Pérez"
+firma:
+  text: "Dña. {{nombreLegal}}"
 advertencia:
   list:
     - "El ejercicio de la acción puede ser infructuoso."

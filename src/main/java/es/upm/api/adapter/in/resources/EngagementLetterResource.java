@@ -9,6 +9,7 @@ import es.upm.api.domain.model.AcceptanceEngagement;
 import es.upm.api.domain.model.EngagementLetter;
 import es.upm.api.domain.model.criteria.EngagementLetterFindCriteria;
 import es.upm.api.domain.model.external.UserSnapshot;
+import es.upm.api.domain.services.CompanyProfileService;
 import es.upm.api.domain.services.EngagementLetterService;
 import es.upm.miw.device.DeviceInfoResolver;
 import es.upm.miw.security.Security;
@@ -40,6 +41,7 @@ public class EngagementLetterResource {
     public static final String READ_STATUS = "/read-status";
 
     private final EngagementLetterService engagementLetterService;
+    private final CompanyProfileService companyProfileService;
 
     @PreAuthorize(Security.ADMIN_MANAGER)
     @PostMapping
@@ -108,7 +110,8 @@ public class EngagementLetterResource {
     @GetMapping(value = READ_ENGAGEMENT_LETTER + URL_ID_TOKEN_ID, produces = MediaType.APPLICATION_JSON_VALUE)
     public EngagementBudgetViewDto readBudgetWithToken(@PathVariable String urlId, @PathVariable String token) {
         return EngagementBudgetViewDto.from(
-                this.engagementLetterService.readBudgetWithToken(READ_ENGAGEMENT_LETTER.substring(1), urlId, token));
+                this.engagementLetterService.readBudgetWithToken(READ_ENGAGEMENT_LETTER.substring(1), urlId, token),
+                this.companyProfileService.read());
     }
 
 

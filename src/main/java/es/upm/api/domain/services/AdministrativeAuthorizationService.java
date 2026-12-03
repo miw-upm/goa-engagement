@@ -4,6 +4,7 @@ import es.upm.api.domain.model.AdministrativeAuthorization;
 import es.upm.api.domain.model.AdministrativeAuthorizationSignature;
 import es.upm.api.domain.model.criteria.AdministrativeAuthorizationFindCriteria;
 import es.upm.api.domain.model.external.AccessLinkSnapshot;
+import es.upm.api.domain.model.external.CompanyProfileSnapshot;
 import es.upm.api.domain.model.external.UserSnapshot;
 import es.upm.api.domain.ports.out.legal.AdministrativeAuthorizationGateway;
 import es.upm.api.domain.ports.out.user.AccessLinkGateway;
@@ -13,6 +14,7 @@ import es.upm.api.domain.services.support.HashService;
 import es.upm.miw.exception.BadRequestException;
 import es.upm.miw.exception.ClientBusinessException;
 import es.upm.miw.exception.ForbiddenException;
+import es.upm.miw.exception.InfrastructureException;
 import es.upm.miw.pdf.PdfBuilder;
 import es.upm.miw.pdf.TextDictionary;
 import lombok.RequiredArgsConstructor;
@@ -38,6 +40,8 @@ public class AdministrativeAuthorizationService {
     private final UserFinder userFinder;
     private final HashService hashService;
     private final EncryptionService encryptionService;
+    private final CompanyProfileService companyProfileService;
+    private final CompanyPdfBuilderFactory companyPdfBuilderFactory;
 
     public void create(AdministrativeAuthorization administrativeAuthorization) {
         administrativeAuthorization.setId(UUID.randomUUID());
@@ -154,8 +158,12 @@ public class AdministrativeAuthorizationService {
 
     public byte[] generatePdf(UUID id) {
         AdministrativeAuthorization authorization = this.read(id);
+        CompanyProfileSnapshot company = this.companyProfileService.read();
+        if (company == null || !StringUtils.hasText(company.legalName()) || !StringUtils.hasText(company.taxId())) {
+            throw new InfrastructureException("No están disponibles el nombre legal y el NIF del despacho");
+        }
         TextDictionary dict = new TextDictionary("templates/administrative-authorization-texts.yml");
-        PdfBuilder pdf = new PdfBuilder()
+        PdfBuilder pdf = this.companyPdfBuilderFactory.createWithoutImages(company)
                 .space(6)
                 .title(dict.getTitle("titulo"))
                 .space(3)
@@ -166,7 +174,8 @@ public class AdministrativeAuthorizationService {
                 )
                 .space()
                 .paragraph(dict.getText("autorizado",
-                        Map.of("representantes", authorization.buildRepresentativesFullNameIdentity()))
+                        Map.of("nombreLegal", company.legalName(), "nif", company.taxId(),
+                                "representantes", authorization.buildRepresentativesFullNameIdentity()))
                 )
                 .space()
                 .paragraph(dict.getText("para",
