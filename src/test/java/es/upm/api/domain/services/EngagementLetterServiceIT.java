@@ -6,7 +6,10 @@ import es.upm.api.domain.model.LegalProcedure;
 import es.upm.api.domain.model.PaymentMethod;
 import es.upm.api.domain.model.criteria.EngagementLetterFindCriteria;
 import es.upm.api.domain.model.external.AccessLinkSnapshot;
+import es.upm.api.domain.model.external.CompanyProfileFullSnapshot;
+import es.upm.api.domain.model.external.CompanyProfileSnapshot;
 import es.upm.api.domain.model.external.UserSnapshot;
+import es.upm.api.domain.ports.out.support.CompanyProfileFinder;
 import es.upm.miw.base64url.Base64UrlGenerator;
 import es.upm.miw.exception.ClientBusinessException;
 import es.upm.miw.exception.NotFoundException;
@@ -20,6 +23,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.Base64;
 import java.util.List;
 import java.util.UUID;
 
@@ -38,6 +42,10 @@ class EngagementLetterServiceIT {
 
     @MockitoBean
     private GoaUserClient userFinderClient;
+
+    @MockitoBean
+    private CompanyProfileFinder companyProfileFinder;
+
     private EngagementLetter engagementLetter;
 
     @BeforeEach
@@ -167,6 +175,20 @@ class EngagementLetterServiceIT {
 
     @Test
     void testHasBeenReadWithTokenReturnsTrueAfterReadPdfWithToken() {
+        BDDMockito.given(this.companyProfileFinder.read()).willReturn(new CompanyProfileSnapshot(
+                "Despacho de prueba", "Responsable de prueba", "00000000T", "Calle de prueba", "28000",
+                "Madrid", "Madrid", "ES", "+34 600 000 000", "contacto@example.com",
+                "privacidad@example.com", "https://example.com", "https://example.com/privacidad", "000 del ICAM"
+        ));
+        BDDMockito.given(this.companyProfileFinder.readFull()).willReturn(new CompanyProfileFullSnapshot(
+                "Administración", "administracion@example.com",
+                new CompanyProfileFullSnapshot.BankAccount("ES0000000000000000000000", "Banco de prueba", "Despacho de prueba")
+        ));
+        byte[] image = Base64.getDecoder().decode(
+                "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a5ioAAAAASUVORK5CYII=");
+        BDDMockito.given(this.companyProfileFinder.readLogo()).willReturn(image);
+        BDDMockito.given(this.companyProfileFinder.readStamp()).willReturn(image);
+
         String scope = "sign-engagement-letter";
         String urlId = "url-id";
         String token = Base64UrlGenerator.token();

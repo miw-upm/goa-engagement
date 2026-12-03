@@ -1,8 +1,12 @@
 package es.upm.api.domain.services;
 
 import es.upm.api.adapter.out.user.feign.GoaUserClient;
+import es.upm.api.domain.model.external.CompanyProfileFullSnapshot;
+import es.upm.api.domain.model.external.CompanyProfileSnapshot;
 import es.upm.api.domain.model.external.UserSnapshot;
+import es.upm.api.domain.ports.out.support.CompanyProfileFinder;
 import lombok.extern.log4j.Log4j2;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.BDDMockito;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,6 +16,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Base64;
 import java.util.UUID;
 
 import static es.upm.api.configurations.DatabaseSeederDev.*;
@@ -27,6 +32,26 @@ class EngagementLetterPdfCheck {
 
     @MockitoBean
     private GoaUserClient userFinderClient;
+
+    @MockitoBean
+    private CompanyProfileFinder companyProfileFinder;
+
+    @BeforeEach
+    void setUpCompanyProfile() {
+        BDDMockito.given(this.companyProfileFinder.read()).willReturn(new CompanyProfileSnapshot(
+                "Despacho de prueba", "Responsable de prueba", "00000000T", "Calle de prueba", "28000",
+                "Madrid", "Madrid", "ES", "+34 600 000 000", "contacto@example.com",
+                "privacidad@example.com", "https://example.com", "https://example.com/privacidad", "000 del ICAM"
+        ));
+        BDDMockito.given(this.companyProfileFinder.readFull()).willReturn(new CompanyProfileFullSnapshot(
+                "Administración", "administracion@example.com",
+                new CompanyProfileFullSnapshot.BankAccount("ES0000000000000000000000", "Banco de prueba", "Despacho de prueba")
+        ));
+        byte[] image = Base64.getDecoder().decode(
+                "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a5ioAAAAASUVORK5CYII=");
+        BDDMockito.given(this.companyProfileFinder.readLogo()).willReturn(image);
+        BDDMockito.given(this.companyProfileFinder.readStamp()).willReturn(image);
+    }
 
     @Test
     void testGenerateBudgePdfCheck() throws Exception {
