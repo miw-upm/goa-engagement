@@ -1,5 +1,6 @@
 package es.upm.api.adapter.out.support.feign;
 
+import es.upm.api.domain.model.external.CompanyProfileFullSnapshot;
 import es.upm.api.domain.model.external.CompanyProfileSnapshot;
 import es.upm.api.domain.ports.out.support.CompanyProfileFinder;
 import es.upm.miw.exception.BadGatewayException;
@@ -12,6 +13,16 @@ import org.springframework.web.client.RestClientException;
 @RequiredArgsConstructor
 public class CompanyProfileFinderAdapter implements CompanyProfileFinder {
     private final GoaSupportClient goaSupportClient;
+    private final GoaSupportCompanyClient goaSupportCompanyClient;
+
+    @Override
+    public CompanyProfileFullSnapshot readFull() {
+        try {
+            return this.goaSupportCompanyClient.readFullCompanyProfile();
+        } catch (FeignException | RestClientException exception) {
+            throw new BadGatewayException("No se pudo leer el perfil completo de goa-support", exception);
+        }
+    }
 
     @Override
     public CompanyProfileSnapshot read() {
