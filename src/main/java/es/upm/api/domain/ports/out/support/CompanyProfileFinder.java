@@ -7,4 +7,8 @@ public interface CompanyProfileFinder {
     CompanyProfileSnapshot read();
 
     CompanyProfileFullSnapshot readFull();
+
+    byte[] readLogo();
+
+    byte[] readStamp();
 }

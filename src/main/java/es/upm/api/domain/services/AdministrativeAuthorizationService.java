@@ -41,6 +41,7 @@ public class AdministrativeAuthorizationService {
     private final HashService hashService;
     private final EncryptionService encryptionService;
     private final CompanyProfileService companyProfileService;
+    private final CompanyPdfBuilderFactory companyPdfBuilderFactory;
 
     public void create(AdministrativeAuthorization administrativeAuthorization) {
         administrativeAuthorization.setId(UUID.randomUUID());
@@ -162,7 +163,7 @@ public class AdministrativeAuthorizationService {
             throw new InfrastructureException("No están disponibles el nombre legal y el NIF del despacho");
         }
         TextDictionary dict = new TextDictionary("templates/administrative-authorization-texts.yml");
-        PdfBuilder pdf = new PdfBuilder()
+        PdfBuilder pdf = this.companyPdfBuilderFactory.createWithoutImages(company)
                 .space(6)
                 .title(dict.getTitle("titulo"))
                 .space(3)

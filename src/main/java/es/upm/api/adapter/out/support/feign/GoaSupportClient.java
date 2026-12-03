@@ -22,6 +22,9 @@ public interface GoaSupportClient {
     @GetMapping(COMPANY_PROFILE)
     CompanyProfileSnapshot readCompanyProfile();
 
+    @GetMapping(value = COMPANY_PROFILE + "/logo", produces = MediaType.IMAGE_PNG_VALUE)
+    byte[] readCompanyLogo();
+
     @PostMapping(EMAILS + HTML)
     void sendHtml(@RequestBody Email email);
 

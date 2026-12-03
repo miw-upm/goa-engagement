@@ -44,6 +44,7 @@ public class EngagementLetterService {
     private final SignedEngagementLetterEmailTemplateService signedEngagementLetterEmailTemplateService;
     private final PasswordEncoder passwordEncoder;
     private final CompanyProfileService companyProfileService;
+    private final CompanyPdfBuilderFactory companyPdfBuilderFactory;
 
     public EngagementLetter create(EngagementLetter engagementLetter) {
         engagementLetter.setId(UUID.randomUUID());
@@ -144,7 +145,7 @@ public class EngagementLetterService {
             throw new InfrastructureException("El perfil de empresa no está disponible");
         }
         String signature = dict.getText("firma", Map.of("nombreLegal", company.legalName()));
-        PdfBuilder pdf = new PdfBuilder()
+        PdfBuilder pdf = this.companyPdfBuilderFactory.create(company)
                 .header()
                 .space(2)
                 .title(dict.getTitle(isBudgetOnly ? "presupuesto" : "hoja"))

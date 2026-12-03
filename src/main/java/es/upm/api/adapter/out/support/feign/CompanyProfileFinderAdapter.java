@@ -25,6 +25,24 @@ public class CompanyProfileFinderAdapter implements CompanyProfileFinder {
     }
 
     @Override
+    public byte[] readLogo() {
+        try {
+            return this.goaSupportClient.readCompanyLogo();
+        } catch (FeignException | RestClientException exception) {
+            throw new BadGatewayException("No se pudo leer el logo de goa-support", exception);
+        }
+    }
+
+    @Override
+    public byte[] readStamp() {
+        try {
+            return this.goaSupportCompanyClient.readCompanyStamp();
+        } catch (FeignException | RestClientException exception) {
+            throw new BadGatewayException("No se pudo leer el sello de goa-support", exception);
+        }
+    }
+
+    @Override
     public CompanyProfileSnapshot read() {
         try {
             return this.goaSupportClient.readCompanyProfile();
