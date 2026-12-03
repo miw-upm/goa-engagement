@@ -1,11 +1,11 @@
-﻿titulo:
+titulo:
   title: "AUTORIZACIÓN ADMINISTRATIVA"
 autorizante:
   text: >-
     {{autorizantes}}, en su nombre y derecho,
 autorizado:
   text: >-
-    AUTORIZAN a Dña. Nuria Ocaña Pérez con número de N.I.F. n.º 46.882.956-D y {{representantes}}
+    AUTORIZAN a Dña. {{nombreLegal}} con número de N.I.F. n.º {{nif}} y {{representantes}}
 para:
   text: >-
     A recoger, consultar y tramitar todas las gestiones
