@@ -14,7 +14,7 @@ spring:
     default: dev
   mongodb:
     representation:
-      uuid: standard
+      uuid: java-legacy
   output:
     ansi:
       enabled: ALWAYS
