@@ -12,6 +12,9 @@ spring:
     name: goa-engagement
   profiles:
     default: dev
+  mongodb:
+    representation:
+      uuid: standard
   output:
     ansi:
       enabled: ALWAYS
