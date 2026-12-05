@@ -1,7 +1,6 @@
-# Guia de estilo y arquitectura - GOA Engagement (v1)
+# Guia de estilo y arquitectura - GOA Engagement
 
 Documento normativo para contribuir en `goa-engagement`.
-Esta version refleja el estado real del codigo (auditoria: 2026-05-01).
 
 ## Niveles de regla
 
@@ -14,14 +13,13 @@ Esta version refleja el estado real del codigo (auditoria: 2026-05-01).
 Sistema de microservicios con Eureka + API Gateway + servicios Spring Boot.
 
 ```text
-eureka
-  ->
-gateway
-  ->
-microservicios (goa-engagement, goa-user, goa-support, ...)
-  <-
-commons (goa-commons)
+Cliente -> goa-gateway -> goa-engagement
+goa-engagement -> goa-user / goa-support (Feign)
+
+goa-gateway y microservicios <-> goa-eureka (registro y descubrimiento)
 ```
+
+Los servicios incorporan `goa-commons` como biblioteca.
 
 ## Estructura real del microservicio
 
@@ -35,14 +33,18 @@ es.upm.api/
     out/
       legal/mongo/
       user/feign/
-      email/feign/
+      support/feign/
   configurations/
   domain/
     model/
       criteria/
       external/
     ports/out/
+      legal/
+      support/
+      user/
     services/
+      support/
 ```
 
 Notas:
@@ -61,11 +63,14 @@ Notas:
 - DEBERIA usar `@ModelAttribute` para criterios de busqueda.
 
 Resources actuales:
-- `SystemResource`
-- `LegalTaskResource`
-- `LegalProcedureTemplateResource`
-- `EngagementLetterResource`
+
+- `AdministrativeAuthorizationResource`
+- `AuthorizationPurposeTemplateResource`
 - `CustomerFileDownloadResource`
+- `EngagementLetterResource`
+- `LegalProcedureTemplateResource`
+- `LegalTaskResource`
+- `SystemResource`
 
 ## DTOs y contratos HTTP
 
@@ -74,7 +79,14 @@ Resources actuales:
 - DEBERIA evitar logica de negocio en DTOs.
 
 DTOs HTTP locales actuales:
+
 - `AcceptanceEngagementCreationDto`
+- `AccessLinkResponseDto`
+- `AdministrativeAuthorizationAccessLinkCreationDto`
+- `AdministrativeAuthorizationSignatureCreationDto`
+- `EngagementAccessLinkCreationDto`
+- `EngagementBudgetViewDto`
+- `ReadStatusDto`
 
 DTOs externos usados desde commons:
 - `ApplicationInfoDto` (`/system`)
@@ -88,13 +100,17 @@ DTOs externos usados desde commons:
 - DEBE ubicar casos de uso en `domain.services`.
 
 Modelos principales:
+
+- `AcceptanceEngagement`
+- `AdministrativeAuthorization`
+- `AdministrativeAuthorizationSignature`
+- `AuthorizationPurposeTemplate`
+- `CustomerFileDownload`
 - `EngagementLetter`
+- `LegalProcedure`
 - `LegalProcedureTemplate`
 - `LegalTask`
-- `CustomerFileDownload`
-- `AcceptanceEngagement`
 - `PaymentMethod`
-- `LegalProcedure`
 
 ## Servicios (`domain.services`)
 
@@ -123,13 +139,15 @@ Regla de adaptadores:
 
 - DEBE aislar llamadas a otros microservicios en clientes/adaptadores Feign.
 - DEBE mantener contratos remotos fuera de servicios de dominio.
-- DEBE propagar `Authorization` con `FeignConfig`:
+- En los clientes que usan `FeignConfig`, la cabecera `Authorization` lleva:
   - token del contexto JWT si existe;
   - token tecnico via `TokenManager` en caso contrario.
 
 Clientes actuales:
+
 - `GoaUserClient` (usuarios y access links)
-- `GoaSupportClient` (envio de email HTML)
+- `GoaSupportClient` (perfil público, logo y envío de correo HTML con o sin adjunto)
+- `GoaSupportCompanyClient` (perfil completo y sello, siempre con token técnico)
 
 ## Seguridad
 
@@ -168,15 +186,15 @@ Reglas:
 
 ## Tecnologia y build
 
-- Java objetivo: **21**
-- Spring Boot: **3.5.x** (actual: `3.5.9`)
-- Spring Cloud: **2025.0.x** (actual: `2025.0.1`)
+- Java
+- Spring Boot
+- Spring Cloud
 - Base de datos: MongoDB
 - Cliente HTTP interno: OpenFeign
 - Documentacion API: springdoc OpenAPI
 
 Reglas de build:
-- DEBE compilarse con JDK 21.
+- DEBE compilarse con la version de Java indicada en el `pom.xml`, que tambien define las versiones de Spring Boot y Spring Cloud.
 - DEBERIA mantener annotation processing de Lombok correctamente habilitado en IDE/CI.
 
 ## Antipatrones prohibidos
