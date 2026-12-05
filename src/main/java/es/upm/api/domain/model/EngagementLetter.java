@@ -3,9 +3,9 @@ package es.upm.api.domain.model;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import es.upm.api.domain.model.external.UserSnapshot;
 import es.upm.miw.exception.ConflictException;
-import es.upm.miw.validations.ListNotEmpty;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -36,9 +36,9 @@ public class EngagementLetter {
     @NotNull
     private UserSnapshot owner;
     private List<UserSnapshot> attachments;
-    @ListNotEmpty
+    @NotEmpty
     private List<LegalProcedure> legalProcedures;
-    @ListNotEmpty
+    @NotEmpty
     private List<PaymentMethod> paymentMethods;
     private String legalClause;
     private List<AcceptanceEngagement> acceptanceEngagements;

@@ -1,7 +1,7 @@
 package es.upm.api.domain.model;
 
-import es.upm.miw.validations.ListNotEmpty;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -27,7 +27,7 @@ public class LegalProcedure {
     private BigDecimal budget;
     private String budgetProposal;
     private Boolean vatIncluded;
-    @ListNotEmpty
+    @NotEmpty
     private List<String> legalTasks;
 
     public String buildFormatBudget() {
