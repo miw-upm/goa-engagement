@@ -1,10 +1,10 @@
 package es.upm.api.domain.services;
 
-import es.upm.api.adapter.out.user.feign.GoaUserClient;
 import es.upm.api.domain.model.CustomerFileDownload;
 import es.upm.api.domain.model.criteria.CustomerFileDownloadFindCriteria;
 import es.upm.api.domain.model.external.UserSnapshot;
 import es.upm.api.domain.ports.out.legal.CustomerFileDownloadGateway;
+import es.upm.api.domain.ports.out.user.UserFinder;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -20,7 +20,7 @@ import java.util.stream.Stream;
 @RequiredArgsConstructor
 public class CustomerFileDownloadService {
     private final CustomerFileDownloadGateway customerFileDownloadGateway;
-    private final GoaUserClient userFinderClient;
+    private final UserFinder userFinder;
     private final PasswordEncoder passwordEncoder;
 
     public void create(CustomerFileDownload customerFileDownload) {
@@ -37,7 +37,7 @@ public class CustomerFileDownloadService {
 
     public Stream<CustomerFileDownload> find(CustomerFileDownloadFindCriteria criteria) {
         if (StringUtils.hasText(criteria.getCustomer())) {
-            List<UUID> customerIds = this.userFinderClient.findUser(criteria.getCustomer()).stream()
+            List<UUID> customerIds = this.userFinder.find(criteria.getCustomer()).stream()
                     .map(UserSnapshot::getId)
                     .toList();
             return this.customerFileDownloadGateway.find(criteria, customerIds).map(this::enrichCustomer);
@@ -53,7 +53,7 @@ public class CustomerFileDownloadService {
     private CustomerFileDownload enrichCustomer(CustomerFileDownload customerFileDownload) {
         Optional.ofNullable(customerFileDownload.getCustomer())
                 .map(UserSnapshot::getId)
-                .ifPresent(id -> customerFileDownload.setCustomer(this.userFinderClient.readUserById(id)));
+                .ifPresent(id -> customerFileDownload.setCustomer(this.userFinder.readById(id)));
         return customerFileDownload;
     }
 }
