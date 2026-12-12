@@ -16,6 +16,11 @@ public class UserFinderAdapter implements UserFinder {
     private final GoaUserClient goaUserClient;
 
     @Override
+    public List<UserSnapshot> readByIds(List<UUID> ids) {
+        return ids.isEmpty() ? List.of() : this.call(() -> this.goaUserClient.readByIds(ids), " on read users by ids");
+    }
+
+    @Override
     public UserSnapshot readById(UUID id) {
         return this.call(() -> this.goaUserClient.readUserById(id), " on read user by id");
     }

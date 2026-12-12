@@ -6,6 +6,8 @@ import java.util.List;
 import java.util.UUID;
 
 public interface UserFinder {
+    List<UserSnapshot> readByIds(List<UUID> ids);
+
     UserSnapshot readById(UUID id);
 
     UserSnapshot readByMobile(String mobile);

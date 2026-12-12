@@ -19,7 +19,11 @@ public interface GoaUserClient {
     String MOBILE_ID = "/{mobile}";
     String SCOPE_ID = "/{scope}";
     String TOKEN_ID = "/{token}";
+    String BATCH = "/batch";
     String CONSUME = "/consume";
+
+    @PostMapping(USERS + BATCH)
+    List<UserSnapshot> readByIds(@RequestBody List<UUID> ids);
 
     @GetMapping(USERS + ID_ID)
     UserSnapshot readUserById(@PathVariable UUID id);

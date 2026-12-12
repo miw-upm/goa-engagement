@@ -3,6 +3,7 @@ package es.upm.api.adapter.out.legal.mongo.engagementletter;
 import es.upm.api.domain.model.EngagementLetter;
 import es.upm.api.domain.model.EngagementLetterSummary;
 import es.upm.api.domain.model.criteria.EngagementLetterFindCriteria;
+import es.upm.api.domain.model.external.UserSnapshot;
 import es.upm.api.domain.ports.out.legal.EngagementLetterGateway;
 import es.upm.miw.exception.NotFoundException;
 import lombok.RequiredArgsConstructor;
@@ -70,8 +71,9 @@ public class EngagementLetterAdapter implements EngagementLetterGateway {
     @Override
     public List<EngagementLetterSummary> readByIds(List<UUID> ids) {
         return this.engagementLetterRepository.readByIds(ids).stream()
-                .map(letter -> new EngagementLetterSummary(letter.getId(), letter.getLegalProcedureEntities().stream()
-                        .map(LegalProcedureEntity::getTitle).toList()))
+                .map(letter -> new EngagementLetterSummary(letter.getId(),
+                        UserSnapshot.builder().id(letter.getOwnerId()).build(),
+                        letter.getLegalProcedureEntities().stream().map(LegalProcedureEntity::getTitle).toList()))
                 .toList();
     }
 

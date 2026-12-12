@@ -14,6 +14,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.util.List;
 import java.util.UUID;
 
 import static es.upm.api.configurations.DatabaseSeederDev.*;
@@ -49,12 +50,18 @@ class EngagementLetterResourceIT {
     @Test
     @WithMockUser(authorities = "ROLE_operator")
     void testReadByIds() throws Exception {
+        BDDMockito.given(this.userFinderClient.readByIds(List.of(C_0))).willReturn(List.of(mockedUser(C_0)));
         mockMvc.perform(post(EngagementLetterResource.ENGAGEMENT_LETTER + EngagementLetterResource.BATCH)
                         .contentType("application/json").content("[\"%s\",\"%s\"]".formatted(ID_0, ID_1)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(2))
                 .andExpect(jsonPath("$[0].procedureTitles[0]").isNotEmpty())
-                .andExpect(jsonPath("$[0].owner").doesNotExist());
+                .andExpect(jsonPath("$[0].owner.id").value(C_0.toString()))
+                .andExpect(jsonPath("$[0].owner.firstName").value("c1"))
+                .andExpect(jsonPath("$[0].owner.familyName").value("family-c1"))
+                .andExpect(jsonPath("$[0].owner.length()").value(3))
+                .andExpect(jsonPath("$[1].owner.id").value(C_0.toString()));
+        BDDMockito.then(this.userFinderClient).should().readByIds(List.of(C_0));
     }
 
     @Test

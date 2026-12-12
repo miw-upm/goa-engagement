@@ -26,6 +26,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 @Service
@@ -59,7 +60,12 @@ public class EngagementLetterService {
     }
 
     public List<EngagementLetterSummary> readByIds(List<UUID> ids) {
-        return this.engagementLetterGateway.readByIds(ids);
+        var letters = this.engagementLetterGateway.readByIds(ids);
+        var ownerIds = letters.stream().map(letter -> letter.owner().getId()).filter(Objects::nonNull).distinct().toList();
+        var owners = this.userFinder.readByIds(ownerIds).stream()
+                .collect(Collectors.toMap(UserSnapshot::getId, user -> user));
+        return letters.stream().map(letter -> new EngagementLetterSummary(letter.id(),
+                owners.getOrDefault(letter.owner().getId(), letter.owner()), letter.procedureTitles())).toList();
     }
 
     public EngagementLetter read(UUID id) {
