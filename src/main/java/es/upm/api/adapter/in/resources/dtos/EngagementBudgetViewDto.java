@@ -2,8 +2,8 @@ package es.upm.api.adapter.in.resources.dtos;
 
 import es.upm.api.domain.model.EngagementLetter;
 import es.upm.api.domain.model.external.CompanyProfileSnapshot;
-import org.springframework.util.StringUtils;
 import es.upm.miw.pdf.TextDictionary;
+import org.springframework.util.StringUtils;
 
 import java.util.List;
 import java.util.Map;
