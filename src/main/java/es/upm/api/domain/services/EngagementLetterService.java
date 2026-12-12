@@ -58,6 +58,10 @@ public class EngagementLetterService {
         return this.engagementLetterGateway.create(engagementLetter);
     }
 
+    public List<EngagementLetterSummary> readByIds(List<UUID> ids) {
+        return this.engagementLetterGateway.readByIds(ids);
+    }
+
     public EngagementLetter read(UUID id) {
         EngagementLetter engagementLetter = this.engagementLetterGateway.read(id);
         engagementLetter.setOwner(this.userFinder.readById(engagementLetter.getOwner().getId()));

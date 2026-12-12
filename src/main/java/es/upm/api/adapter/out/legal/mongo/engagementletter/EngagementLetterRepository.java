@@ -8,6 +8,9 @@ import java.util.List;
 import java.util.UUID;
 
 public interface EngagementLetterRepository extends MongoRepository<EngagementLetterEntity, UUID> {
+    @Query(value = "{'_id': { $in: ?0 }}", fields = "{'_id': 1, 'legalProcedureEntities.title': 1}")
+    List<EngagementLetterEntity> readByIds(List<UUID> ids);
+
     @Query("{'closingDate': null}")
     List<EngagementLetterEntity> findByOpened();
 
