@@ -19,6 +19,7 @@ import java.util.UUID;
 import static es.upm.api.configurations.DatabaseSeederDev.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -43,6 +44,17 @@ class EngagementLetterResourceIT {
         mockMvc.perform(get(EngagementLetterResource.ENGAGEMENT_LETTER + EngagementLetterResource.ID_ID, ID_0))
                 .andExpect(status().isOk());
 
+    }
+
+    @Test
+    @WithMockUser(authorities = "ROLE_operator")
+    void testReadByIds() throws Exception {
+        mockMvc.perform(post(EngagementLetterResource.ENGAGEMENT_LETTER + EngagementLetterResource.BATCH)
+                        .contentType("application/json").content("[\"%s\",\"%s\"]".formatted(ID_0, ID_1)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].procedureTitles[0]").isNotEmpty())
+                .andExpect(jsonPath("$[0].owner").doesNotExist());
     }
 
     @Test

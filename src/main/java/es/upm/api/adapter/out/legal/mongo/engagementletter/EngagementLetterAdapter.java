@@ -1,6 +1,7 @@
 package es.upm.api.adapter.out.legal.mongo.engagementletter;
 
 import es.upm.api.domain.model.EngagementLetter;
+import es.upm.api.domain.model.EngagementLetterSummary;
 import es.upm.api.domain.model.criteria.EngagementLetterFindCriteria;
 import es.upm.api.domain.ports.out.legal.EngagementLetterGateway;
 import es.upm.miw.exception.NotFoundException;
@@ -9,6 +10,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Repository;
 import org.springframework.util.StringUtils;
 
+import java.util.List;
 import java.util.UUID;
 import java.util.stream.Stream;
 
@@ -63,6 +65,14 @@ public class EngagementLetterAdapter implements EngagementLetterGateway {
         }
 
         return letters.map(EngagementLetterEntity::toDomain);
+    }
+
+    @Override
+    public List<EngagementLetterSummary> readByIds(List<UUID> ids) {
+        return this.engagementLetterRepository.readByIds(ids).stream()
+                .map(letter -> new EngagementLetterSummary(letter.getId(), letter.getLegalProcedureEntities().stream()
+                        .map(LegalProcedureEntity::getTitle).toList()))
+                .toList();
     }
 
     @Override

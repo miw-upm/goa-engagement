@@ -7,6 +7,7 @@ import es.upm.api.adapter.in.resources.dtos.AccessLinkResponseDto;
 import es.upm.api.adapter.in.resources.dtos.ReadStatusDto;
 import es.upm.api.domain.model.AcceptanceEngagement;
 import es.upm.api.domain.model.EngagementLetter;
+import es.upm.api.domain.model.EngagementLetterSummary;
 import es.upm.api.domain.model.criteria.EngagementLetterFindCriteria;
 import es.upm.api.domain.model.external.UserSnapshot;
 import es.upm.api.domain.services.CompanyProfileService;
@@ -30,6 +31,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class EngagementLetterResource {
     public static final String ENGAGEMENT_LETTER = "/engagement-letters";
+    public static final String BATCH = "/batch";
     public static final String ID_ID = "/{id}";
     public static final String READ_ENGAGEMENT_LETTER = "/" + EngagementLetterService.READ_ENGAGEMENT_LETTER_SCOPE;
     public static final String ACCESS_LINKS = "/access-links";
@@ -47,6 +49,11 @@ public class EngagementLetterResource {
     @PostMapping
     public EngagementLetter create(@Valid @RequestBody EngagementLetter engagementLetter) {
         return this.engagementLetterService.create(engagementLetter);
+    }
+
+    @PostMapping(BATCH)
+    public List<EngagementLetterSummary> readByIds(@RequestBody List<UUID> ids) {
+        return this.engagementLetterService.readByIds(ids);
     }
 
     @GetMapping(ID_ID)
