@@ -37,13 +37,12 @@ public interface GoaUserClient {
     @GetMapping(USERS + SCOPE_ID + ID_ID + TOKEN_ID)
     UserSnapshot readUserByUrlIdWithToken(@PathVariable String scope, @PathVariable String id, @PathVariable String token);
 
-
-    record AccessLinkCreationRequest(String scope, String mobile, UUID documentId, LocalDateTime expiresAt) {
-    }
-
     @PostMapping(ACCESS_LINKS)
     AccessLinkSnapshot createAccessLink(@RequestBody AccessLinkCreationRequest creation);
 
     @PostMapping(ACCESS_LINKS + SCOPE_ID + ID_ID + CONSUME)
     AccessLinkSnapshot consumeAccessLinkToken(@PathVariable String scope, @PathVariable String id, @RequestBody String token);
+
+    record AccessLinkCreationRequest(String scope, String mobile, UUID documentId, LocalDateTime expiresAt) {
+    }
 }
