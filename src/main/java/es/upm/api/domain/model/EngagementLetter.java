@@ -44,6 +44,7 @@ public class EngagementLetter {
     private List<AcceptanceEngagement> acceptanceEngagements;
     private List<BigDecimal> discounts;
     private Boolean wetSignature;
+    private String fileReference;
 
     public String buildClientsFullNameIdentity() {
         List<UserSnapshot> clients = new ArrayList<>();

@@ -38,6 +38,7 @@ public class EngagementLetterService {
     private static final int BUDGET_LINK_DURATION_DAYS = 100;
 
     private final EngagementLetterGateway engagementLetterGateway;
+    private final EngagementLetterDocumentService documents;
     private final AccessLinkGateway accessLinkGateway;
     private final UserFinder userFinder;
     private final CustomerFileDownloadService customerFileDownloadService;
@@ -48,6 +49,7 @@ public class EngagementLetterService {
     private final CompanyPdfBuilderFactory companyPdfBuilderFactory;
 
     public EngagementLetter create(EngagementLetter engagementLetter) {
+        engagementLetter.setFileReference(null);
         engagementLetter.setId(UUID.randomUUID());
         engagementLetter.setOwner(this.userFinder.readByMobile(engagementLetter.getOwner().getMobile()));
         engagementLetter.setLastUpdatedDate(LocalDate.now());
@@ -81,6 +83,7 @@ public class EngagementLetterService {
     }
 
     public void update(UUID id, EngagementLetter engagementLetter) {
+        engagementLetter.setFileReference(this.engagementLetterGateway.read(id).getFileReference());
         engagementLetter.setLastUpdatedDate(LocalDate.now());
         engagementLetter.setId(id);
         this.engagementLetterGateway.update(id, engagementLetter);
@@ -147,7 +150,10 @@ public class EngagementLetterService {
     }
 
     public byte[] generatePdf(UUID engagementLetterId) {
-        EngagementLetter letter = this.read(engagementLetterId);
+        return generatePdf(this.read(engagementLetterId));
+    }
+
+    private byte[] generatePdf(EngagementLetter letter) {
         TextDictionary dict = new TextDictionary("templates/engagement-letter-texts.yml");
         boolean isBudgetOnly = Boolean.TRUE.equals(letter.getBudgetOnly());
         CompanyProfileSnapshot company = this.companyProfileService.read();
@@ -296,8 +302,9 @@ public class EngagementLetterService {
         this.encode(acceptance);
         this.engagementLetterGateway.update(letter.getId(), letter);
 
-        if (letter.isSigned()) {
-            this.sendEmails(letter);
+        if (!Boolean.TRUE.equals(letter.getBudgetOnly()) && !Boolean.TRUE.equals(letter.getWetSignature())
+                && letter.isSigned()) {
+            this.archiveAndSend(this.read(letter.getId()));
         }
     }
 
@@ -308,10 +315,17 @@ public class EngagementLetterService {
         acceptance.getDeviceInfo().setIpAddress(this.passwordEncoder.encode(acceptance.getDeviceInfo().getIpAddress()));
     }
 
-    private void sendEmails(EngagementLetter letter) {
-        byte[] pdf = this.generatePdf(letter.getId());
+    private void archiveAndSend(EngagementLetter letter) {
+        byte[] pdf = this.generatePdf(letter);
         String fileName = "Hoja de Encargo.pdf";
-        List<String> failedEmails = this.collectRecipients(letter).stream()
+        try {
+            documents.archive(letter, pdf);
+        } catch (RuntimeException exception) {
+            log.error("No se pudo archivar la hoja de encargo {}", letter.getId(), exception);
+            notifyAdministration(letter.getId(), pdf, fileName);
+        }
+        List<String> failedEmails = Stream.concat(Stream.of(letter.getOwner()),
+                        Optional.ofNullable(letter.getAttachments()).orElse(List.of()).stream())
                 .map(user -> this.trySendEmail(user, pdf, fileName))
                 .flatMap(Optional::stream)
                 .toList();
@@ -323,21 +337,20 @@ public class EngagementLetterService {
         }
     }
 
-    private List<UserSnapshot> collectRecipients(EngagementLetter letter) {
-        List<UserSnapshot> recipients = new ArrayList<>();
-        CompanyProfileFullSnapshot fullProfile = this.companyProfileService.readFull();
-        if (fullProfile == null || !StringUtils.hasText(fullProfile.administrationName())
-                || !StringUtils.hasText(fullProfile.administrationEmail())) {
-            throw new InfrastructureException("El destinatario de Administración no está disponible");
+    private void notifyAdministration(UUID id, byte[] pdf, String fileName) {
+        try {
+            CompanyProfileFullSnapshot profile = companyProfileService.readFull();
+            if (profile == null || !StringUtils.hasText(profile.administrationEmail())) {
+                throw new InfrastructureException("El destinatario de Administración no está disponible");
+            }
+            this.emailWriter.sendHtml(
+                    this.signedEngagementLetterEmailTemplateService.buildStorageErrorEmail(profile.administrationEmail(), id),
+                    pdf,
+                    fileName
+            );
+        } catch (RuntimeException exception) {
+            log.error("No se pudo avisar a Administración del fallo de archivo de la hoja {}", id, exception);
         }
-        recipients.add(UserSnapshot.builder().firstName(fullProfile.administrationName())
-                .email(fullProfile.administrationEmail()).build());
-        recipients.add(this.userFinder.readById(letter.getOwner().getId()));
-        if (letter.getAttachments() != null) {
-            letter.getAttachments().forEach(user ->
-                    recipients.add(this.userFinder.readById(user.getId())));
-        }
-        return recipients;
     }
 
     private Optional<String> trySendEmail(UserSnapshot user, byte[] pdf, String fileName) {

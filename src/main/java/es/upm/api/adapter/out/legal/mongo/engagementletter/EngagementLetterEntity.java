@@ -37,6 +37,7 @@ public class EngagementLetterEntity {
     private List<AcceptanceEngagementEntity> acceptanceEngagementEntities;
     private List<BigDecimal> discounts;
     private Boolean wetSignature;
+    private String fileReference;
 
     public EngagementLetterEntity(EngagementLetter engagementLetter) {
         BeanUtils.copyProperties(engagementLetter, this);

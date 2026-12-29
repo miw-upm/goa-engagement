@@ -9,12 +9,15 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.util.HtmlUtils;
 
 import java.util.Map;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
 public class SignedEngagementLetterEmailTemplateService {
     private static final String SUBJECT = "Firmado Hoja de Encargo";
     private static final String HTML_TEMPLATE_PATH = "templates/signed-engagement-letter.html";
+    private static final String STORAGE_ERROR_SUBJECT = "[GOA] Error de almacenamiento en S3 - Hoja de encargo firmada";
+    private static final String STORAGE_ERROR_TEMPLATE_PATH = "templates/engagement-letter-storage-error.html";
 
     private final CompanyProfileService companyProfileService;
 
@@ -31,5 +34,12 @@ public class SignedEngagementLetterEmailTemplateService {
                 "PRIVACY_EMAIL", HtmlUtils.htmlEscape(company.privacyEmail())
         ));
         return Email.builder().to(to).subject(SUBJECT).body(body).build();
+    }
+
+    public Email buildStorageErrorEmail(String to, UUID engagementLetterId) {
+        String body = EmailTemplateRenderer.render(STORAGE_ERROR_TEMPLATE_PATH, Map.of(
+                "ENGAGEMENT_LETTER_ID", engagementLetterId.toString()
+        ));
+        return Email.builder().to(to).subject(STORAGE_ERROR_SUBJECT).body(body).build();
     }
 }

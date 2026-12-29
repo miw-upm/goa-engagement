@@ -8,6 +8,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
+import java.util.UUID;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 
@@ -20,6 +22,16 @@ class SignedEngagementLetterEmailTemplateServiceIT {
 
     @MockitoBean
     private CompanyProfileService companyProfileService;
+
+    @Test
+    void testBuildStorageErrorEmail() {
+        UUID id = UUID.randomUUID();
+        Email email = signedEngagementLetterEmailTemplateService.buildStorageErrorEmail("admin@example.com", id);
+
+        assertThat(email.getTo()).isEqualTo("admin@example.com");
+        assertThat(email.getSubject()).isEqualTo("[GOA] Error de almacenamiento en S3 - Hoja de encargo firmada");
+        assertThat(email.getBody()).contains(id.toString(), "PDF adjunto").doesNotContain("{{");
+    }
 
     @Test
     void testBuildHtmlEmailSuccess() {
