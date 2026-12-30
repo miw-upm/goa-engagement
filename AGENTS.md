@@ -8,6 +8,27 @@ Documento normativo para contribuir en `goa-engagement`.
 - `DEBERIA`: recomendado, salvo razon tecnica explicita.
 - `PUEDE`: opcional.
 
+## Responsabilidades arquitectónicas
+
+Antes de editar, sigue la operación desde el consumidor hasta la persistencia. Identifica el microservicio dueño de la regla y reutiliza el caso de uso existente. Una regla debe tener una única implementación de referencia para todas las entradas. Angular presenta, recoge datos y puede anticipar errores. El servidor debe decidir y validar aunque se invoque directamente la API.
+
+- **Resource y DTO** reciben la petición, aplican la seguridad HTTP, validan estructura y formato, convierten los datos y devuelven la respuesta. Delega el caso de uso. Mantén fuera de esta capa los cálculos, las decisiones de estado y la persistencia.
+- **Service** coordina el caso de uso. Obtiene el actor y el estado vigente, comprueba los permisos sobre el recurso, invoca el modelo y coordina escrituras e integraciones. Si hay varios efectos, define cómo se manejan los fallos parciales y los reintentos.
+- **Modelo de dominio** encapsula cálculos, valores de negocio predeterminados, invariantes y transiciones válidas. Sitúa las reglas entre varios objetos en una política o servicio de dominio cuando no pertenezcan a uno solo. Mantén las reglas puras independientes de HTTP, MongoDB y clientes externos.
+- **Gateway o puerto de salida** expresa la operación que necesita el dominio en su propio vocabulario. El **adaptador** implementa consultas, persistencia, mapeos y llamadas externas. Puede ejecutar una escritura condicional para garantizar una regla definida por el dominio. Evita decidir la política en el repositorio, la entidad Mongo o el cliente remoto.
+
+### Aplicación en goa-engagement
+
+- El modelo establece las condiciones de presupuesto, los importes o propuestas admisibles, los intervinientes, los pagos y las reglas de firma. La plantilla PDF representa las condiciones que el dominio ya ha decidido.
+- En la edición de hojas y autorizaciones, el servicio carga el documento persistido y consulta al modelo si admite cambios. Prueba el rechazo cuando ya existen firmas que impiden editar, incluso si la petición omite las firmas.
+- Al firmar, comprueba en el servidor las condiciones de aceptación exigidas y la identidad del firmante. Distingue estos requisitos de la validación del enlace, que corresponde a goa-user.
+
+## Comprobación antes de entregar
+
+1. Comprueba que ninguna pantalla, DTO, plantilla o integración tenga que reproducir la regla. Reutiliza contratos compatibles. Justifica cualquier cambio de API o persistencia por una necesidad del caso de uso.
+2. Para cambios de comportamiento, prueba la regla aislada y el caso de uso sin Angular. Cubre éxito, rechazo y límites relevantes. En actualizaciones, contrasta los datos recibidos con el estado guardado. Verifica que un rechazo no deje efectos indebidos.
+3. Ejecuta las pruebas pertinentes del repositorio y revisa el diff. Informa de la capa responsable, la cobertura y las comprobaciones pendientes. Evita refactorizaciones o migraciones ajenas al encargo.
+
 ## Arquitectura general
 
 Sistema de microservicios con Eureka + API Gateway + servicios Spring Boot.
@@ -76,7 +97,7 @@ Resources actuales:
 
 - DEBE ubicar DTOs HTTP explicitos en `adapter.in.resources.dtos`.
 - DEBE mantener DTOs de entrada separados de modelos de dominio cuando exista flujo publico con requisitos propios.
-- DEBERIA evitar logica de negocio en DTOs.
+- NO DEBE incluir lógica de negocio en DTOs.
 
 DTOs HTTP locales actuales:
 
@@ -119,7 +140,7 @@ Modelos principales:
 - DEBE acceder a infraestructura via puertos (`domain.ports.out`), no via repositories concretos.
 - DEBERIA mantener nombres de operaciones consistentes: `create`, `read`, `update`, `delete`, `find`.
 - DEBE generar IDs de agregados en capa de servicio cuando el flujo lo requiera.
-- DEBE encapsular reglas de negocio en metodos privados cuando la regla no sea trivial.
+- DEBE delegar las invariantes y cálculos al modelo. Los métodos privados del servicio pueden organizar la coordinación del caso de uso.
 - DEBE codificar datos sensibles antes de persistirlos (ejemplo: token de firma/descarga, identidad, email, IP).
 
 ## Persistencia Mongo (`adapter.out.legal.mongo`)
