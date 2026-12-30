@@ -83,10 +83,13 @@ public class EngagementLetterService {
     }
 
     public void update(UUID id, EngagementLetter engagementLetter) {
-        engagementLetter.setFileReference(this.engagementLetterGateway.read(id).getFileReference());
+        var current = this.engagementLetterGateway.read(id);
+        current.requireEditable();
+        engagementLetter.setAcceptanceEngagements(current.getAcceptanceEngagements());
+        engagementLetter.setFileReference(current.getFileReference());
         engagementLetter.setLastUpdatedDate(LocalDate.now());
         engagementLetter.setId(id);
-        this.engagementLetterGateway.update(id, engagementLetter);
+        this.engagementLetterGateway.updateIfUnsigned(engagementLetter);
     }
 
     public void delete(UUID id) {

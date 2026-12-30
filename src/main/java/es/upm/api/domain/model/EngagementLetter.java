@@ -72,6 +72,12 @@ public class EngagementLetter {
                 .format(DateTimeFormatter.ofPattern("d 'de' MMMM 'de' yyyy", Locale.of("es", "ES")));
     }
 
+    public void requireEditable() {
+        if (Boolean.TRUE.equals(wetSignature) || (acceptanceEngagements != null && !acceptanceEngagements.isEmpty())) {
+            throw new ConflictException("No se puede editar un documento firmado");
+        }
+    }
+
     public void add(AcceptanceEngagement acceptance) {
         this.acceptanceEngagements = this.acceptanceEngagements == null
                 ? new ArrayList<>()

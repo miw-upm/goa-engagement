@@ -67,9 +67,12 @@ public class AdministrativeAuthorizationService {
     }
 
     public void update(UUID id, AdministrativeAuthorization administrativeAuthorization) {
+        var current = this.administrativeAuthorizationGateway.read(id);
+        current.requireEditable();
+        administrativeAuthorization.setSignatures(current.getSignatures());
         administrativeAuthorization.setId(id);
         administrativeAuthorization.setLastUpdatedDate(LocalDate.now());
-        this.administrativeAuthorizationGateway.update(id, administrativeAuthorization);
+        this.administrativeAuthorizationGateway.updateIfUnsigned(administrativeAuthorization);
     }
 
     public void delete(UUID id) {

@@ -19,6 +19,8 @@ public interface EngagementLetterGateway {
 
     void delete(UUID id);
 
+    void updateIfUnsigned(EngagementLetter document);
+
     void update(UUID id, EngagementLetter engagementLetter);
 
     Stream<EngagementLetter> find(EngagementLetterFindCriteria criteria);

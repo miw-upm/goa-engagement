@@ -14,6 +14,8 @@ public interface AdministrativeAuthorizationGateway {
 
     AdministrativeAuthorization read(UUID id);
 
+    void updateIfUnsigned(AdministrativeAuthorization document);
+
     void update(UUID id, AdministrativeAuthorization administrativeAuthorization);
 
     void delete(UUID id);

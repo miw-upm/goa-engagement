@@ -36,6 +36,12 @@ public class AdministrativeAuthorization {
     private String purpose;
     private List<AdministrativeAuthorizationSignature> signatures;
 
+    public void requireEditable() {
+        if ((signatures != null && !signatures.isEmpty())) {
+            throw new ConflictException("No se puede editar un documento firmado");
+        }
+    }
+
     public void add(AdministrativeAuthorizationSignature signature) {
         this.signatures = this.signatures == null ? new ArrayList<>() : new ArrayList<>(this.signatures);
         boolean alreadySigned = this.signatures.stream()

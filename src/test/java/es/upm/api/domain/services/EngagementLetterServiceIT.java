@@ -112,6 +112,15 @@ class EngagementLetterServiceIT {
     }
 
     @Test
+    void wetSignaturePreventsSubsequentEdits() {
+        engagementLetter.setWetSignature(true);
+        engagementLetterService.update(engagementLetter.getId(), engagementLetter);
+        engagementLetter.setWetSignature(false);
+        assertThatThrownBy(() -> engagementLetterService.update(engagementLetter.getId(), engagementLetter))
+                .isInstanceOf(es.upm.miw.exception.ConflictException.class);
+    }
+
+    @Test
     void testUpdateSuccess() {
         UUID originalId = this.engagementLetter.getId();
         EngagementLetter updatedEngagementLetter = EngagementLetter.builder()
@@ -218,6 +227,8 @@ class EngagementLetterServiceIT {
         engagementLetter.getLegalProcedures().getFirst().setTitle("Reclamación de cantidad");
         engagementLetterService.update(engagementLetter.getId(), engagementLetter);
         sign(C_0);
+        assertThatThrownBy(() -> engagementLetterService.update(engagementLetter.getId(), engagementLetter))
+                .isInstanceOf(es.upm.miw.exception.ConflictException.class);
         verifyNoInteractions(storage, emails);
         when(storage.upload(any(), any())).thenAnswer(call -> call.getArgument(0));
         sign(C_1);
@@ -231,7 +242,8 @@ class EngagementLetterServiceIT {
         verify(emails, times(2)).sendHtml(recipients.capture(), same(pdf.getValue()), any());
         assertThat(recipients.getAllValues()).extracting(Email::getTo).containsExactly("c1@gmail.com", "c2@gmail.com");
         saved.setFileReference("otra-ruta.pdf");
-        engagementLetterService.update(saved.getId(), saved);
+        assertThatThrownBy(() -> engagementLetterService.update(saved.getId(), saved))
+                .isInstanceOf(es.upm.miw.exception.ConflictException.class);
         assertThat(engagementLetterService.read(saved.getId()).getFileReference()).isEqualTo(reference);
     }
 
