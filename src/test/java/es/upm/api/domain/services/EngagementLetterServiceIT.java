@@ -233,7 +233,7 @@ class EngagementLetterServiceIT {
         when(storage.upload(any(), any())).thenAnswer(call -> call.getArgument(0));
         sign(C_1);
         var saved = engagementLetterService.read(engagementLetter.getId());
-        String reference = "clients/family-c1-c1_" + C_0 + "/engagement-letters/"
+        String reference = "clients/" + C_0 + "/engagement-letters/"
                 + saved.getAcceptanceEngagements().getLast().getSignatureAt().toLocalDate() + "-reclamacion-de-cantidad.pdf";
         assertThat(saved.getFileReference()).isEqualTo(reference);
         var pdf = ArgumentCaptor.forClass(byte[].class);
