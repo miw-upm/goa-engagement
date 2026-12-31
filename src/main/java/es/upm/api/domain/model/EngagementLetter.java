@@ -44,6 +44,7 @@ public class EngagementLetter {
     private List<AcceptanceEngagement> acceptanceEngagements;
     private List<BigDecimal> discounts;
     private Boolean wetSignature;
+    private String fileReference;
 
     public String buildClientsFullNameIdentity() {
         List<UserSnapshot> clients = new ArrayList<>();
@@ -69,6 +70,12 @@ public class EngagementLetter {
     public String buildCreationDate() {
         return "En Madrid, a " + lastUpdatedDate
                 .format(DateTimeFormatter.ofPattern("d 'de' MMMM 'de' yyyy", Locale.of("es", "ES")));
+    }
+
+    public void requireEditable() {
+        if (Boolean.TRUE.equals(wetSignature) || (acceptanceEngagements != null && !acceptanceEngagements.isEmpty())) {
+            throw new ConflictException("No se puede editar un documento firmado");
+        }
     }
 
     public void add(AcceptanceEngagement acceptance) {

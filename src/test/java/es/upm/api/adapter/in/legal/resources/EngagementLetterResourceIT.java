@@ -4,6 +4,8 @@ import es.upm.api.adapter.in.resources.EngagementLetterResource;
 import es.upm.api.adapter.out.user.feign.GoaUserClient;
 import es.upm.api.domain.model.external.AccessLinkSnapshot;
 import es.upm.api.domain.model.external.UserSnapshot;
+import es.upm.api.domain.ports.out.support.DocumentStorage;
+import org.springframework.mock.web.MockMultipartFile;
 import org.junit.jupiter.api.Test;
 import org.mockito.BDDMockito;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,6 +21,11 @@ import java.util.UUID;
 
 import static es.upm.api.configurations.DatabaseSeederDev.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -28,6 +35,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @ActiveProfiles("test")
 @AutoConfigureMockMvc
 class EngagementLetterResourceIT {
+    private static final String ORIGINAL = "/engagement-letters/{id}/content";
+    private static final byte[] PDF = {1, 2, 3};
+
+    @MockitoBean
+    private DocumentStorage storage;
 
     @Autowired
     EngagementLetterResource providerResource;
@@ -79,6 +91,56 @@ class EngagementLetterResourceIT {
                         + EngagementLetterResource.READ_STATUS))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.read").value(false));
+    }
+
+    @Test
+    @WithMockUser(authorities = "ROLE_operator")
+    void operatorArchivesAndReadsOnce() throws Exception {
+        BDDMockito.given(userFinderClient.readUserById(C_0)).willReturn(mockedUser(C_0));
+        String reference = "clients/cliente/engagement-letters/hoja.pdf";
+        BDDMockito.given(storage.upload(any(), any())).willReturn(reference);
+        BDDMockito.given(storage.read(reference)).willReturn(new DocumentStorage.Content("hoja.pdf", "application/pdf", PDF));
+        var file = new MockMultipartFile("file", "original.PDF", "application/octet-stream", PDF);
+        mockMvc.perform(multipart(ORIGINAL, ID_4).file(file)).andExpect(status().isOk());
+        mockMvc.perform(get(ORIGINAL, ID_4)).andExpect(status().isOk())
+                .andExpect(header().string("Content-Disposition", containsString("inline")))
+                .andExpect(header().string("Content-Disposition", containsString("hoja.pdf")))
+                .andExpect(content().contentType("application/pdf")).andExpect(content().bytes(PDF));
+        mockMvc.perform(multipart(ORIGINAL, ID_4).file(file)).andExpect(status().isConflict());
+        BDDMockito.then(storage).should().upload(any(), any());
+    }
+
+    @Test
+    @WithMockUser(authorities = "ROLE_lawyer")
+    void lawyerKeepsListBudgetsButNotDetailBudgets() throws Exception {
+        BDDMockito.given(userFinderClient.readUserById(C_0)).willReturn(mockedUser(C_0));
+        mockMvc.perform(get(EngagementLetterResource.ENGAGEMENT_LETTER).param("id", ID_4.toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].legalProcedures[0].budget").value(3000))
+                .andExpect(jsonPath("$[0].fileReference").doesNotExist());
+        mockMvc.perform(get(EngagementLetterResource.ENGAGEMENT_LETTER + "/{id}", ID_4))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.legalProcedures[0].budget").doesNotExist())
+                .andExpect(jsonPath("$.fileReference").doesNotExist());
+    }
+
+    @Test
+    @WithMockUser(authorities = "ROLE_lawyer")
+    void lawyerCannotAccessOriginals() throws Exception {
+        mockMvc.perform(get(ORIGINAL, ID_4)).andExpect(status().isUnauthorized());
+        mockMvc.perform(multipart(ORIGINAL, ID_4).file("file", PDF)).andExpect(status().isUnauthorized());
+        verifyNoInteractions(storage);
+    }
+
+    @Test
+    @WithMockUser(authorities = "ROLE_manager")
+    void rejectUnsignedLetterAndNonPdfExtension() throws Exception {
+        BDDMockito.given(userFinderClient.readUserById(C_0)).willReturn(mockedUser(C_0));
+        mockMvc.perform(multipart(ORIGINAL, ID_3).file(new MockMultipartFile("file", "original.pdf",
+                "application/pdf", PDF))).andExpect(status().isBadRequest());
+        mockMvc.perform(multipart(ORIGINAL, ID_4).file(new MockMultipartFile("file", "otro.pdf.txt",
+                "application/pdf", PDF))).andExpect(status().isBadRequest());
+        verifyNoInteractions(storage);
     }
 
     private UserSnapshot mockedUser(UUID id) {

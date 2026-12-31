@@ -2,6 +2,12 @@ package es.upm.api.domain.services;
 
 import es.upm.api.adapter.out.user.feign.GoaUserClient;
 import es.upm.api.domain.model.EngagementLetter;
+import es.upm.api.domain.model.AcceptanceEngagement;
+import es.upm.api.domain.ports.out.support.DocumentStorage;
+import es.upm.api.domain.ports.out.support.EmailWriter;
+import es.upm.miw.device.DeviceInfo;
+import es.upm.miw.mail.Email;
+import org.mockito.ArgumentCaptor;
 import es.upm.api.domain.model.LegalProcedure;
 import es.upm.api.domain.model.PaymentMethod;
 import es.upm.api.domain.model.criteria.EngagementLetterFindCriteria;
@@ -32,10 +38,16 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.same;
+import static org.mockito.Mockito.*;
 
 @SpringBootTest
 @ActiveProfiles("test")
 class EngagementLetterServiceIT {
+    @MockitoBean
+    private DocumentStorage storage;
+    @MockitoBean
+    private EmailWriter emails;
 
     @Autowired
     private EngagementLetterService engagementLetterService;
@@ -97,6 +109,15 @@ class EngagementLetterServiceIT {
                     assertThat(engagement.getLegalProcedures()).hasSize(1);
                     assertThat(engagement.getLegalProcedures().getFirst().getTitle()).isEqualTo("procedimiento");
                 });
+    }
+
+    @Test
+    void wetSignaturePreventsSubsequentEdits() {
+        engagementLetter.setWetSignature(true);
+        engagementLetterService.update(engagementLetter.getId(), engagementLetter);
+        engagementLetter.setWetSignature(false);
+        assertThatThrownBy(() -> engagementLetterService.update(engagementLetter.getId(), engagementLetter))
+                .isInstanceOf(es.upm.miw.exception.ConflictException.class);
     }
 
     @Test
@@ -173,8 +194,7 @@ class EngagementLetterServiceIT {
                 .isFalse();
     }
 
-    @Test
-    void testHasBeenReadWithTokenReturnsTrueAfterReadPdfWithToken() {
+    private void mockCompany() {
         BDDMockito.given(this.companyProfileFinder.read()).willReturn(new CompanyProfileSnapshot(
                 "Despacho de prueba", "Responsable de prueba", "00000000T", "Calle de prueba", "28000",
                 "Madrid", "Madrid", "ES", "+34 600 000 000", "contacto@example.com",
@@ -188,6 +208,63 @@ class EngagementLetterServiceIT {
                 "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a5ioAAAAASUVORK5CYII=");
         BDDMockito.given(this.companyProfileFinder.readLogo()).willReturn(image);
         BDDMockito.given(this.companyProfileFinder.readStamp()).willReturn(image);
+    }
+
+    private void sign(UUID signer) {
+        String scope = "sign-engagement-letter";
+        String token = Base64UrlGenerator.token();
+        when(userFinderClient.consumeAccessLinkToken(scope, "url", token))
+                .thenReturn(AccessLinkSnapshot.builder().documentId(engagementLetter.getId()).build());
+        when(userFinderClient.readUserByUrlIdWithToken(scope, "url", token)).thenReturn(mockedUserById(signer));
+        engagementLetterService.signWithToken(scope, "url", AcceptanceEngagement.builder().signatureToken(token)
+                .deviceInfo(DeviceInfo.builder().ipAddress("127.0.0.1").build()).documentAccepted(true).build());
+    }
+
+    @Test
+    void archiveOnlyAfterLastSignatureAndSendSamePdfToBothClients() {
+        mockCompany();
+        engagementLetter.setAttachments(List.of(mockedUserById(C_1)));
+        engagementLetter.getLegalProcedures().getFirst().setTitle("Reclamación de cantidad");
+        engagementLetterService.update(engagementLetter.getId(), engagementLetter);
+        sign(C_0);
+        assertThatThrownBy(() -> engagementLetterService.update(engagementLetter.getId(), engagementLetter))
+                .isInstanceOf(es.upm.miw.exception.ConflictException.class);
+        verifyNoInteractions(storage, emails);
+        when(storage.upload(any(), any())).thenAnswer(call -> call.getArgument(0));
+        sign(C_1);
+        var saved = engagementLetterService.read(engagementLetter.getId());
+        String reference = "clients/family-c1-c1_" + C_0 + "/engagement-letters/"
+                + saved.getAcceptanceEngagements().getLast().getSignatureAt().toLocalDate() + "-reclamacion-de-cantidad.pdf";
+        assertThat(saved.getFileReference()).isEqualTo(reference);
+        var pdf = ArgumentCaptor.forClass(byte[].class);
+        verify(storage).upload(eq(reference), pdf.capture());
+        var recipients = ArgumentCaptor.forClass(Email.class);
+        verify(emails, times(2)).sendHtml(recipients.capture(), same(pdf.getValue()), any());
+        assertThat(recipients.getAllValues()).extracting(Email::getTo).containsExactly("c1@gmail.com", "c2@gmail.com");
+        saved.setFileReference("otra-ruta.pdf");
+        assertThatThrownBy(() -> engagementLetterService.update(saved.getId(), saved))
+                .isInstanceOf(es.upm.miw.exception.ConflictException.class);
+        assertThat(engagementLetterService.read(saved.getId()).getFileReference()).isEqualTo(reference);
+    }
+
+    @Test
+    void notifyAdministrationAndCustomerOnStorageFailure() {
+        mockCompany();
+        when(storage.upload(any(), any())).thenThrow(new IllegalStateException("Fallo de prueba"));
+        sign(C_0);
+        var signed = engagementLetterService.read(engagementLetter.getId());
+        assertThat(signed.isSigned()).isTrue();
+        assertThat(signed.getFileReference()).isNull();
+        var pdf = ArgumentCaptor.forClass(byte[].class);
+        verify(storage).upload(any(), pdf.capture());
+        verify(emails).sendHtml(argThat(mail -> mail.getTo().equals("administracion@example.com")
+                && mail.getSubject().contains("Error de almacenamiento")), same(pdf.getValue()), any());
+        verify(emails).sendHtml(argThat(mail -> mail.getTo().equals("c1@gmail.com")), same(pdf.getValue()), any());
+    }
+
+    @Test
+    void testHasBeenReadWithTokenReturnsTrueAfterReadPdfWithToken() {
+        mockCompany();
 
         String scope = "sign-engagement-letter";
         String urlId = "url-id";

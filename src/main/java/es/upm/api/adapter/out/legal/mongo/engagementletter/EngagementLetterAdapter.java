@@ -5,7 +5,12 @@ import es.upm.api.domain.model.EngagementLetterSummary;
 import es.upm.api.domain.model.criteria.EngagementLetterFindCriteria;
 import es.upm.api.domain.model.external.UserSnapshot;
 import es.upm.api.domain.ports.out.legal.EngagementLetterGateway;
+import es.upm.miw.exception.ConflictException;
 import es.upm.miw.exception.NotFoundException;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.ReplaceOptions;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Repository;
@@ -29,6 +34,18 @@ public class EngagementLetterAdapter implements EngagementLetterGateway {
     @Override
     public void delete(UUID id) {
         this.engagementLetterRepository.deleteById(id);
+    }
+
+    private final MongoTemplate mongoTemplate;
+
+    @Override
+    public void updateIfUnsigned(EngagementLetter document) {
+        Query unsigned = Query.query(Criteria.where("_id").is(document.getId())
+                .and("acceptanceEngagementEntities.0").exists(false).and("wetSignature").ne(true));
+        if (mongoTemplate.replace(unsigned, new EngagementLetterEntity(document), ReplaceOptions.none())
+                .getMatchedCount() == 0) {
+            throw new ConflictException("El documento ya no admite modificaciones");
+        }
     }
 
     @Override

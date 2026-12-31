@@ -4,7 +4,12 @@ import es.upm.api.domain.model.AdministrativeAuthorization;
 import es.upm.api.domain.model.AdministrativeAuthorizationSignature;
 import es.upm.api.domain.model.criteria.AdministrativeAuthorizationFindCriteria;
 import es.upm.api.domain.ports.out.legal.AdministrativeAuthorizationGateway;
+import es.upm.miw.exception.ConflictException;
 import es.upm.miw.exception.NotFoundException;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.ReplaceOptions;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Repository;
@@ -30,6 +35,18 @@ public class AdministrativeAuthorizationAdapter implements AdministrativeAuthori
         return this.administrativeAuthorizationRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("The AdministrativeAuthorization ID doesn't exist: " + id))
                 .toDomain();
+    }
+
+    private final MongoTemplate mongoTemplate;
+
+    @Override
+    public void updateIfUnsigned(AdministrativeAuthorization document) {
+        Query unsigned = Query.query(Criteria.where("_id").is(document.getId())
+                .and("signatureEntities.0").exists(false));
+        if (mongoTemplate.replace(unsigned, new AdministrativeAuthorizationEntity(document), ReplaceOptions.none())
+                .getMatchedCount() == 0) {
+            throw new ConflictException("El documento ya no admite modificaciones");
+        }
     }
 
     @Override

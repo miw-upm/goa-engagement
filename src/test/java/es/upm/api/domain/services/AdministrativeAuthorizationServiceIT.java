@@ -140,6 +140,25 @@ class AdministrativeAuthorizationServiceIT {
                 .isInstanceOf(ForbiddenException.class);
     }
 
+    @Test
+    void rejectsEditingASignedAuthorizationEvenWhenSignaturesAreOmitted() {
+        var authorization = AdministrativeAuthorization.builder()
+                .authorizingCustomers(List.of(mockedUserById(C_0)))
+                .authorizedRepresentatives(List.of(mockedUserById(C_1))).purpose("Original").build();
+        administrativeAuthorizationService.create(authorization);
+        UUID id = authorization.getId();
+        authorization.setPurpose("Editada");
+        administrativeAuthorizationService.update(id, authorization);
+        BDDMockito.given(accessLinkGateway.consume("scope", "url", "token"))
+                .willReturn(AccessLinkSnapshot.builder().documentId(id).build());
+        BDDMockito.given(userFinder.readByUrlIdWithToken("scope", "url", "token")).willReturn(mockedUserById(C_0));
+        administrativeAuthorizationService.signWithToken("scope", "url", "token", "data:image/png;base64,AQID");
+        authorization.setPurpose("Cambio posterior");
+        assertThatThrownBy(() -> administrativeAuthorizationService.update(id, authorization))
+                .isInstanceOf(es.upm.miw.exception.ConflictException.class);
+        assertThat(administrativeAuthorizationService.read(id).getPurpose()).isEqualTo("Editada");
+    }
+
     private UserSnapshot mockedUserById(UUID id) {
         if (C_0.equals(id)) {
             return UserSnapshot.builder()
