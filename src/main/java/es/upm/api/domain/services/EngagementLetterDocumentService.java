@@ -53,7 +53,6 @@ public class EngagementLetterDocumentService {
 
     private String fileReference(EngagementLetter letter) {
         var owner = letter.getOwner();
-        String folder = slug(Objects.toString(owner.getFamilyName(), "") + " " + owner.getFirstName());
         LocalDate date = Boolean.TRUE.equals(letter.getWetSignature()) ? letter.getLastUpdatedDate()
                 : Optional.ofNullable(letter.getAcceptanceEngagements()).orElse(List.of()).stream()
                 .map(AcceptanceEngagement::getSignatureAt)
@@ -62,7 +61,7 @@ public class EngagementLetterDocumentService {
                 .map(LocalDateTime::toLocalDate)
                 .orElse(letter.getLastUpdatedDate());
         String title = slug(letter.getLegalProcedures().getFirst().getTitle());
-        return "clients/" + folder + "_" + owner.getId() + "/engagement-letters/" + date + "-" + title + ".pdf";
+        return "clients/" + owner.getId() + "/engagement-letters/" + date + "-" + title + ".pdf";
     }
 
     private static String slug(String text) {
